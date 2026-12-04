@@ -65,7 +65,7 @@ vi.mock("./firebase", () => ({
 
 import { TeamLeaderboard } from "./components/Leaderboard";
 import { SignCardSheet, SignedCardPanel } from "./components/CardSignature";
-import { ScoreEntry } from "./App";
+import { ScoreEntry } from "./components/ScoreEntry";
 import { concealHoleData } from "./lib/reveal";
 import { computeMatchResult } from "./scoring";
 

@@ -42,7 +42,7 @@ vi.mock("./firebase", () => ({
   spectatorSession:()=>null, BOOTSTRAP_DIRECTOR:"bootstrap_director", SPECTATOR_ID:"spectator",
 }));
 
-import { ScoreEntry } from "./App";
+import { ScoreEntry } from "./components/ScoreEntry";
 import { TeamLeaderboard } from "./components/Leaderboard";
 import { FullScorecard } from "./components/FullScorecard";
 import { computeMatchResult } from "./scoring";
