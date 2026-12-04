@@ -842,12 +842,13 @@ service cloud.firestore {
     // SDK, which bypasses these rules entirely — the grant below is only
     // for the client that registers and revokes its own token.
     //
-    // Worth noting what open READ means here specifically: unlike the rest
-    // of this file, where the data is already public to anyone with the
-    // bundle, this collection lets a reader enumerate the league's devices.
-    // That is the same trade the app makes everywhere else, but it is the
-    // one collection where a future sign-in should tighten reads first.
-    match /bc_notification_tokens/{doc} { allow read: if isOpen();
+    // Reads were open here, which let anybody holding the bundle's public
+    // config enumerate the league's devices. Tightened to MEMBERS now that
+    // sign-in exists: every in-app reader (own-token lookups in
+    // lib/notifications, the director's activity panel) is signed in, the
+    // Cloud Functions use the admin SDK, and the service worker never reads
+    // this collection. A guest or board-only viewer has no token to manage.
+    match /bc_notification_tokens/{doc} { allow read: if isMember();
                                          allow write: if isMember(); }
 
     // ── Auth pairings ─────────────────────────────────────────────

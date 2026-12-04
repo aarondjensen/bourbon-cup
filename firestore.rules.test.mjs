@@ -106,6 +106,12 @@ await check("an ordinary member CAN still do everything a player does", async ()
   await assertSucceeds(setDoc(doc(peteDb(), "bc_score_edits/e1"), { round_number: 1, kind: "score" }));
 });
 
+await check("push tokens are not readable by a stranger, but are by a member", async () => {
+  await assertSucceeds(setDoc(doc(peteDb(), "bc_notification_tokens/pete_x"), { token: "t", player_id: "p9" }));
+  await assertFails(getDoc(doc(anonDb(), "bc_notification_tokens/pete_x")));
+  await assertSucceeds(getDoc(doc(peteDb(), "bc_notification_tokens/pete_x")));
+});
+
 await grantDirector("alice");
 
 // ── Appointing a director from the app ──────────────────────────────
