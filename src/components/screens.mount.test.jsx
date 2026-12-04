@@ -76,7 +76,7 @@ import { PlayerActivityPanel } from "./PlayerActivityPanel";
 import { SyncBanner } from "./SyncBanner";
 import DataView from "./DataView";
 import { MoveSignIn } from "./MoveSignIn";
-import { ScoreEntry } from "../App";
+import { ScoreEntry } from "./ScoreEntry";
 import { HEADER_SLOT_ID } from "./AppHeader";
 
 afterEach(cleanup);
