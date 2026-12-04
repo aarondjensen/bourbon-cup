@@ -49,6 +49,7 @@ import { usePullToRefresh } from "./lib/usePullToRefresh";
 import { useFitDensity } from "./lib/useFitDensity";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { SyncBanner } from "./components/SyncBanner";
+import { UpdateBanner } from "./components/UpdateBanner";
 import { AppHeader, HEADER_SLOT_ID, HEADER_TOAST_TOP } from "./components/AppHeader";
 import { Popup, ConfirmModal } from "./components/Popup";
 import { CtpPrompt } from "./components/CtpPrompt";
@@ -5888,6 +5889,11 @@ export default function App() {
       hole_number: holeIdx + 1,
       score,
       course_id: courseId || "",
+      // WHICH ACCOUNT typed it. Scoring is communal by design (one phone posts
+      // for a group), so this is not a permission — it is the answer to "who
+      // put that 7 there" that the score edit log cannot give before a round
+      // is finalized.
+      written_by: authUser?.uid || null,
     };
     // Optimistic update — the ref as well as the state, so a second tap on
     // the same hole knows what it is replacing even before Firestore has
@@ -5918,7 +5924,7 @@ export default function App() {
       `Hole ${holeIdx + 1} didn't save`,
       id,
     );
-  }, [ensureRoundLock, trackWrite, recordScoreEdit]);
+  }, [ensureRoundLock, trackWrite, recordScoreEdit, authUser?.uid]);
 
   const onAddPlayer = useCallback(async (p) => { await db.upsert("bc_players", p); }, []);
   const onUpdatePlayer = useCallback(async (p) => { await db.upsert("bc_players", p); }, []);
@@ -7327,6 +7333,7 @@ export default function App() {
           the rules REFUSED, which Firestore rolls back so it is gone from the
           phone as well as the board. See lib/connection. */}
       <SyncBanner />
+      <UpdateBanner />
 
       {/* Pull-to-refresh indicator — circular badge with the trophy
           silhouette inside, fixed-positioned and overlaid above the
