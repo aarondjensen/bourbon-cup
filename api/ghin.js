@@ -55,6 +55,8 @@
 //         ...
 //       ] }
 
+import { guard } from "./_guard.js";
+
 const GHIN_BASE = "https://api2.ghin.com/api/v1";
 
 // The login request itself, returned raw so both the normal path and the
@@ -110,7 +112,23 @@ async function loginRequest() {
   return { res: r, text, json, token, field };
 }
 
+// A session token is reused for a few minutes. Every request used to log in
+// afresh, so each keystroke of a name search was a login against the
+// director's account — which is how an account gets rate-limited or locked.
+// Short on purpose: a token GHIN has expired costs one failed read, not a day.
+const TOKEN_TTL_MS = 5 * 60_000;
+let cachedToken = null;
+let cachedAt = 0;
+
 async function loginToGhin() {
+  if (cachedToken && Date.now() - cachedAt < TOKEN_TTL_MS) return cachedToken;
+  const token = await freshLogin();
+  cachedToken = token;
+  cachedAt = Date.now();
+  return token;
+}
+
+async function freshLogin() {
   const { res, text, token, field } = await loginRequest();
 
   if (!res.ok) {
@@ -420,13 +438,7 @@ async function diagnose(ghinNumber) {
 }
 
 export default async function handler(req, res) {
-  // Allow same-origin from claude's app — Vercel auto-handles this for the
-  // app's own deployment, but explicit is safer.
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-
-  if (req.method === "OPTIONS") return res.status(200).end();
+  if (guard(req, res, { methods: "GET, POST, OPTIONS", name: "ghin" })) return;
 
   // ── GET: golfer search (link step) ──
   if (req.method === "GET") {
@@ -481,6 +493,9 @@ export default async function handler(req, res) {
     const results = await Promise.all(
       ghinNumbers.map(n => fetchGolfer(String(n).trim(), token))
     );
+    // Every read failing is how an expired session looks; drop the cached
+    // token so the next request logs in afresh instead of repeating it.
+    if (results.length && results.every((r) => r?.error)) cachedToken = null;
     return res.status(200).json({ results });
   } catch (err) {
     console.error("[/api/ghin] error:", err);

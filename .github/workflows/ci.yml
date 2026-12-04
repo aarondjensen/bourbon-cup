@@ -1,0 +1,50 @@
+name: CI
+
+# Lint, unit tests and the production build, on every PR and every push to
+# main. Vercel only runs `vite build`, so until this existed a failing test —
+# including historyImport.fidelity, which is the guard that ten years of
+# history did not move — never stopped a deploy.
+#
+# The Firestore rules suite is a separate job because it needs a JRE and the
+# emulator, and it only matters when the rules (or its own tests) change.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npx vitest run
+      - run: npm run build
+
+  rules:
+    runs-on: ubuntu-latest
+    # Informational until it has been seen green on a runner once.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci --no-audit --no-fund
+      - run: npm run pretest:rules
+      - run: npm run test:rules

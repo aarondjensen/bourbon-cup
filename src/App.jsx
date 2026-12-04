@@ -84,7 +84,8 @@ const DataView = lazy(() => import("./components/DataView"));
 import { photoUploadsAllowed, uploadsDisabledReason, photoCredit, CONFIG_COL, PHOTOS_CONFIG_ID } from "./lib/media";
 import { REPORTS_COL, buildReport, reportsByMedia } from "./lib/mediaReports";
 import { initForegroundNotifications, initNotificationTaps, syncAppBadge } from "./lib/notifications";
-import { tapFeedback, commitFeedback, applyNativeChrome } from "./lib/platform";
+import { tapFeedback, commitFeedback, applyNativeChrome, isNative } from "./lib/platform";
+import { backAction, closeTopPopup } from "./lib/backNav";
 import { SegmentedToggle, SegRule, StickyTop, Banner, Toast, HoleNavigator, ScoreButtonRow } from "./components/ui";
 import { GroupSwitcher } from "./components/GroupSwitcher";
 import { useConfirm } from "./lib/useConfirm";
@@ -5095,13 +5096,22 @@ export default function App() {
   //
   // A success clears `failed`, because a write getting through is proof the
   // path works and whatever refused the last one is no longer refusing.
-  const trackWrite = useCallback((promise, failMessage) => {
+  // A refusal is remembered PER WRITE (`key`), and only a later success of the
+  // same write clears it. The count used to reset to zero on any success, so
+  // hole 5 refused and hole 6 accepted cleared the chip with hole 5 still
+  // missing from the database.
+  const failedWritesRef = useRef(new Set());
+  const trackWrite = useCallback((promise, failMessage, key = failMessage) => {
     setWriteState(s => ({ ...s, pending: s.pending + 1 }));
     promise.then(
-      () => setWriteState(s => ({ pending: Math.max(0, s.pending - 1), failed: 0 })),
+      () => {
+        failedWritesRef.current.delete(key);
+        setWriteState(s => ({ pending: Math.max(0, s.pending - 1), failed: failedWritesRef.current.size }));
+      },
       (e) => {
         console.error("[write refused]", failMessage, e);
-        setWriteState(s => ({ pending: Math.max(0, s.pending - 1), failed: s.failed + 1 }));
+        failedWritesRef.current.add(key);
+        setWriteState(s => ({ pending: Math.max(0, s.pending - 1), failed: failedWritesRef.current.size }));
         notify(`${failMessage} — tap it again.`, "error");
       },
     );
@@ -5113,6 +5123,59 @@ export default function App() {
   // React's render cycle. A new modal built on <Popup> needs nothing here;
   // only another bespoke full-screen overlay would.
   useEffect(() => { popupOpenRef.current = menuOpen || finalizeOpen; }, [menuOpen, finalizeOpen]);
+
+  // ── Back button ──────────────────────────────────────────────────
+  // Peels one layer per press — see lib/backNav. The latest state is read
+  // through a ref so the listeners below are attached once, not on every tap.
+  const backStateRef = useRef({});
+  useEffect(() => { backStateRef.current = { menuOpen, finalizeOpen, summaryRound, view, boardOnly }; });
+  const goBack = useCallback(() => {
+    const st = backStateRef.current;
+    if (closeTopPopup()) return "handled";
+    if (st.finalizeOpen) { setFinalizeOpen(false); return "handled"; }
+    if (st.summaryRound != null) { setSummaryRound(null); return "handled"; }
+    const act = backAction({ menuOpen: st.menuOpen, view: st.view, boardOnly: st.boardOnly });
+    if (act === "menu") { setMenuOpen(false); return "handled"; }
+    if (act === "home") { setView("leaderboard"); return "handled"; }
+    return "exit";
+  }, []);
+  // Android: the hardware/gesture Back. Without a listener Capacitor quits the
+  // app from anywhere. Inert until a store build ships (see "The two shells").
+  useEffect(() => {
+    if (!isNative()) return undefined;
+    let handle = null;
+    let gone = false;
+    import("@capacitor/app").then(({ App: CapApp }) => {
+      if (gone) return;
+      CapApp.addListener("backButton", () => {
+        if (goBack() === "exit") CapApp.exitApp();
+      }).then((h) => { if (gone) h.remove(); else handle = h; }).catch(() => {});
+    }).catch(() => {});
+    return () => { gone = true; handle?.remove(); };
+  }, [goBack]);
+  // Web / iOS Safari: one sentinel history entry while anything is layered over
+  // the board, so Back (or the edge swipe) lands on the board instead of
+  // leaving the site. Popped by Back; if the layer closed another way the entry
+  // is left behind and costs one idle press, which is better than rewriting
+  // history under the browser.
+  const layered = menuOpen || finalizeOpen || summaryRound != null || (!boardOnly && view !== "leaderboard");
+  useEffect(() => {
+    if (isNative()) return;
+    if (layered && !window.history.state?.bcBack) window.history.pushState({ bcBack: true }, "");
+  }, [layered]);
+  useEffect(() => {
+    if (isNative()) return undefined;
+    // A deep link arriving as a hash change also fires popstate; that is
+    // navigation INTO somewhere, not Back, so it must not close anything.
+    let hash = window.location.hash;
+    const onPop = () => {
+      const now = window.location.hash;
+      if (now !== hash) { hash = now; return; }
+      goBack();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [goBack]);
 
   // Reconcile the edition doc-id namespacing flag from the canonical edition
   // doc, in case localStorage (which seeds it synchronously in firebase.js)
@@ -5843,13 +5906,17 @@ export default function App() {
     // last. Dropping the superseded document first means there is never a
     // moment where both exist. Safe against other editions because the id
     // embeds this edition's player id, which no other edition uses.
-    if (id !== bareId) db.delete("bc_hole_scores", bareId);
+    if (id !== bareId) {
+      trackWrite(db.delete("bc_hole_scores", bareId, { loud: true }), `Hole ${holeIdx + 1} didn't save`, bareId)
+        .catch(() => {});
+    }
     // `upsertStrict` rather than `upsert`: same merge write, rejection left
     // in. The id is passed separately by its signature and also rides in
     // `data`, which is what keeps `r.id` readable by onDiscardRoundScores.
     trackWrite(
       db.upsertStrict("bc_hole_scores", id, data),
       `Hole ${holeIdx + 1} didn't save`,
+      id,
     );
   }, [ensureRoundLock, trackWrite, recordScoreEdit]);
 
@@ -7974,7 +8041,7 @@ export default function App() {
           const badge = item.key === "menu" && (finalizeReady || balanceDue);
           const badgeColor = finalizeReady ? BC.amber : BC.danger;
           return (
-            <button key={item.key} onClick={() => {
+            <button key={item.key} aria-label={item.label} aria-current={active ? "page" : undefined} aria-haspopup={item.key === "menu" ? "dialog" : undefined} onClick={() => {
               // Opening the menu warms the Data tab's chunk — the component
               // and ten years of archive in one file. By the time a thumb has
               // travelled from the bar to the row it is usually already there.
