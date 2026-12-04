@@ -142,7 +142,7 @@ export function CourseLibrary({
             {inRound && (
               <button onClick={() => onEdit(c)} title="Edit course name, tees & scorecard" style={{ background: "transparent", border: `1px solid ${BC.bdr}`, color: BC.t3, cursor: "pointer", fontSize: FS.label, fontWeight: 700, borderRadius: 4, padding: "3px 6px" }}>Edit</button>
             )}
-            <button onClick={async () => { if (await confirm(`Remove ${c.name}?`)) onDelete(c); }} style={{ background: "transparent", border: "none", color: BC.t3, cursor: "pointer", fontSize: FS.body, padding: "2px 4px" }}>✕</button>
+            <button aria-label={`Remove ${c.name}`} onClick={async () => { if (await confirm(`Remove ${c.name}?`)) onDelete(c); }} style={{ background: "transparent", border: "none", color: BC.t3, cursor: "pointer", fontSize: FS.body, padding: "12px 14px", margin: "-10px -10px", minWidth: 44, minHeight: 44 }}>✕</button>
           </div>
         </div>
         );

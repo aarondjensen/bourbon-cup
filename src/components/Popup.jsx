@@ -59,6 +59,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { registerPopup } from "../lib/backNav";
 import { BC, FONT, ON_ACCENT, ON_AMBER, SHADOW, SCRIM, FS, R } from "../theme";
 
 const Z_MAP = { content: 500, modal: 900 };
@@ -136,6 +137,15 @@ export function Popup({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, escCloses]);
+
+  // The system Back button closes the top popup — see lib/backNav. Registered
+  // once per mount, reading the latest handler through a ref, so a parent that
+  // re-renders (and hands over a fresh onClose) does not reshuffle the stack.
+  // A popup that refuses a stray tap or keypress swallows Back too rather than
+  // letting it fall through to the app behind it.
+  const backRef = useRef(() => {});
+  useEffect(() => { backRef.current = escCloses && onClose ? onClose : () => {}; }, [escCloses, onClose]);
+  useEffect(() => registerPopup(() => backRef.current()), []);
 
   // ── A backdrop dismiss is a TAP on the backdrop, start to finish ──
   //
