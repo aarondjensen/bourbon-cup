@@ -3876,8 +3876,17 @@ export default function App() {
     );
   }, [ensureRoundLock, trackWrite, recordScoreEdit, authUser?.uid]);
 
-  const onAddPlayer = useCallback(async (p) => { await db.upsert("bc_players", p); }, []);
-  const onUpdatePlayer = useCallback(async (p) => { await db.upsert("bc_players", p); }, []);
+  // The admin forms auto-save through these, and a bare `db.upsert` swallows a
+  // refused write into a console line — the form keeps showing what was typed
+  // while the database refused it, and it is gone on the next load. Routed
+  // through trackWrite instead, so a refusal raises the toast and the chip.
+  // Returns null on failure like db.upsert does, so callers need no change.
+  const saveLoud = useCallback((col, data, what) =>
+    trackWrite(db.upsert(col, data, { loud: true }), `${what} didn't save`, `${col}:${data.id}`).catch(() => null),
+  [trackWrite]);
+
+  const onAddPlayer = useCallback(async (p) => { await saveLoud("bc_players", p, "Player"); }, [saveLoud]);
+  const onUpdatePlayer = useCallback(async (p) => { await saveLoud("bc_players", p, "Player"); }, [saveLoud]);
   const onRemovePlayer = useCallback(async (pid) => { await db.delete("bc_players", pid); }, []);
   // ── Delete Account (My Account → Delete Account) ──
   // The teardown itself is a Cloud Function on the admin SDK, because every
@@ -3908,7 +3917,7 @@ export default function App() {
     setView("leaderboard");
     return { success: true };
   }, [authUser, user?.player_id, doSignOut]);
-  const onAddCourse = useCallback(async (c) => { if (c._delete) { await db.delete("bc_courses", c.id); } else { await db.upsert("bc_courses", c); } }, []);
+  const onAddCourse = useCallback(async (c) => { if (c._delete) { await db.delete("bc_courses", c.id); } else { await saveLoud("bc_courses", c, "Course"); } }, [saveLoud]);
   // There is no onSetSkin. A skin is whoever is lowest on the hole, worked
   // out from the cards every time it is shown — see BettingView. Storing a
   // winner would create a second answer that can disagree with the scorecard
@@ -4377,8 +4386,8 @@ export default function App() {
 
   const onUpdatePot = useCallback(async (amt) => {
     setSkinsPot(amt);
-    await db.upsert("bc_tournament_settings", { id: editionDocId("bc_settings_main"), tournament_id: TOURNAMENT_ID, skins_pot: amt });
-  }, []);
+    await saveLoud("bc_tournament_settings", { id: editionDocId("bc_settings_main"), tournament_id: TOURNAMENT_ID, skins_pot: amt }, "Skins pot");
+  }, [saveLoud]);
   // Buy-ins, onto the same settings document — which the rules already make
   // director-write and everybody-read, so none of this needs a rules deploy.
   //
@@ -4400,9 +4409,9 @@ export default function App() {
       ...("money_hole_number" in patch ? { moneyHoleNumber: patch.money_hole_number } : {}),
       ...("money_hole_rounds" in patch ? { moneyHoleRounds: patch.money_hole_rounds } : {}),
     }));
-    await db.upsert("bc_tournament_settings", { id: editionDocId("bc_settings_main"), tournament_id: TOURNAMENT_ID, ...patch });
-  }, []);
-  const onSetRound = useCallback(async (r) => { await db.upsert("bc_rounds", r); }, []);
+    await saveLoud("bc_tournament_settings", { id: editionDocId("bc_settings_main"), tournament_id: TOURNAMENT_ID, ...patch }, "Buy-ins");
+  }, [saveLoud]);
+  const onSetRound = useCallback(async (r) => { await saveLoud("bc_rounds", r, "Round"); }, [saveLoud]);
   // ── Turning a hole over ──────────────────────────────────────────
   // A merge write of ONE field on the round document, deliberately kept off
   // the Formats tab's auto-save path (see lib/reveal.js): the reveal is a live
