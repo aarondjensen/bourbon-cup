@@ -3351,12 +3351,10 @@ export default function App() {
     // Side bets. Bounded like everything else here — a bet per pair of players
     // at most, and in practice a handful a weekend — so it belongs in this
     // block rather than being deferred like the photo index.
-    unsubs.push(db.subscribe(SIDE_BETS_COL, f, setSideBets));
     // The payment ledger. Bounded the same way — a handful of installments per
     // man across one summer — and every phone needs it, because the balance
     // badge on More has to be right before anybody opens a menu.
     unsubs.push(db.subscribe(LEDGER_COL, f, setPayments));
-    unsubs.push(db.subscribe(BUDGET_COL, f, setBudgetLines));
     unsubs.push(db.subscribe("bc_courses", f, setCourses));
     unsubs.push(db.subscribe("bc_matches", f, setMatches));
     unsubs.push(db.subscribe("bc_card_sigs", f, rows => {
@@ -3431,6 +3429,24 @@ export default function App() {
   // `photosOpened` latches: once opened, the subscription stays for the rest
   // of the session, so coming back to the gallery is instant and somebody
   // else's photo still shows up live on every phone that has it open.
+  // ── Two more that only one screen reads ──
+  // The budget lines are Admin's and nobody else's; the 1v1 bets are the Games
+  // tab's. Both used to attach at startup on every phone. Same latch as the
+  // gallery: first visit subscribes, and it stays for the session.
+  const [adminOpened, setAdminOpened] = useState(false);
+  const [gamesOpened, setGamesOpened] = useState(false);
+  useEffect(() => {
+    if (view === "admin") setAdminOpened(true);
+    if (view === "betting") setGamesOpened(true);
+  }, [view]);
+  useEffect(() => {
+    if (!adminOpened) return;
+    return db.subscribe(BUDGET_COL, [{ field: "tournament_id", op: "==", value: TOURNAMENT_ID }], setBudgetLines);
+  }, [adminOpened]);
+  useEffect(() => {
+    if (!gamesOpened) return;
+    return db.subscribe(SIDE_BETS_COL, [{ field: "tournament_id", op: "==", value: TOURNAMENT_ID }], setSideBets);
+  }, [gamesOpened]);
   const [photosOpened, setPhotosOpened] = useState(false);
   useEffect(() => { if (view === "photos") setPhotosOpened(true); }, [view]);
   // Reports are DIRECTOR-ONLY to read, in the rules and here: in a group of
