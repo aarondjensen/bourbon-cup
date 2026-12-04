@@ -1,4 +1,5 @@
 import { Component } from "react";
+import { runningEntry } from "../lib/updateCheck";
 import { BC, FS, ON_AMBER } from "../theme";
 
 // ══════════════════════════════════════════════════════════════════
@@ -45,6 +46,21 @@ export default class ErrorBoundary extends Component {
     try { this.props.onError?.(error, errorInfo); } catch { /* keep the fallback */ }
   }
 
+  // Everything somebody needs to be told about this crash, as one paste: the
+  // error, which build was running, and when. The stack on screen can be read
+  // aloud, but a text message to the director is how it will actually travel.
+  copyDetails = async () => {
+    const e = this.state.error;
+    const text = [
+      String(e?.stack || e?.message || e),
+      `build: ${runningEntry() || "unknown"}`,
+      `time: ${new Date().toISOString()}`,
+      `ua: ${typeof navigator !== "undefined" ? navigator.userAgent : ""}`,
+    ].join("\n");
+    try { await navigator.clipboard.writeText(text); this.setState({ copied: true }); }
+    catch { this.setState({ copied: false }); }
+  };
+
   render() {
     if (!this.state.hasError) return this.props.children;
 
@@ -84,6 +100,15 @@ export default class ErrorBoundary extends Component {
         }}>
           Reload App
         </button>
+        {(import.meta.env.DEV || this.props.showDetail) && this.state.error && (
+          <button onClick={this.copyDetails} style={{
+            marginTop: 10, padding: "10px 20px", borderRadius: 8, minHeight: 44,
+            background: "transparent", border: `1px solid ${BC.bdr}`,
+            color: BC.t2, fontSize: FS.body, fontWeight: 700, cursor: "pointer",
+          }}>
+            {this.state.copied ? "Copied" : "Copy details"}
+          </button>
+        )}
         {/* The message itself. Dev always shows it; production shows it only
             where the caller asked for it with `showDetail`.
 

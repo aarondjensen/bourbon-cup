@@ -16,7 +16,7 @@
 // `onError` is what closes that loop: the countdown's own boundary uses it to
 // clear the hash. These pin the contract it depends on.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, act } from "@testing-library/react";
 import { createPortal } from "react-dom";
 import ErrorBoundary from "./ErrorBoundary";
 
@@ -94,5 +94,19 @@ describe("ErrorBoundary", () => {
     // And the owner was told, so the hash gets cleared and a reload lands on
     // the board rather than back on the screen that just threw.
     expect(onError).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ErrorBoundary — copy details", () => {
+  it("offers a copy button wherever the detail is shown and puts the stack on the clipboard", async () => {
+    const written = [];
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => written.push(t) }, configurable: true });
+    const Boom = () => { throw new Error("kaboom"); };
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { getByText } = render(<ErrorBoundary showDetail><Boom /></ErrorBoundary>);
+    await act(async () => { getByText("Copy details").click(); });
+    expect(written[0]).toMatch(/kaboom/);
+    expect(written[0]).toMatch(/build:/);
+    spy.mockRestore();
   });
 });
