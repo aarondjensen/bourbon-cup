@@ -43,7 +43,10 @@
 // APNs and Android blocks are added without a top-level `notification` that
 // would double up on the web.
 
-const admin = require("firebase-admin");
+const { initializeApp } = require("firebase-admin/app");
+const { getAuth } = require("firebase-admin/auth");
+const { getFirestore } = require("firebase-admin/firestore");
+const { getMessaging } = require("firebase-admin/messaging");
 const { setGlobalOptions } = require("firebase-functions/v2");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
@@ -75,9 +78,9 @@ const { amendmentNotices } = require("./amendmentNotice");
 // the right trade.
 setGlobalOptions({ maxInstances: 10 });
 
-admin.initializeApp();
-const db = admin.firestore();
-const messaging = admin.messaging();
+initializeApp();
+const db = getFirestore();
+const messaging = getMessaging();
 
 const TOKENS_COL = "bc_notification_tokens";
 
@@ -979,7 +982,7 @@ exports.claimAuthPairing = onCall(async (request) => {
     throw new HttpsError("failed-precondition", "That sign-in no longer holds a name — ask a director.");
   }
 
-  const token = await admin.auth().getUser(uid).catch(() => null);
+  const token = await getAuth().getUser(uid).catch(() => null);
   const patch = {
     auth_uid: uid,
     auth_email: token?.email || null,
@@ -1044,9 +1047,9 @@ exports.deleteAccount = onCall(async (request) => {
   // 4. The login. Refresh tokens are revoked first so another device holding
   //    a live session is logged out rather than running on a token that
   //    outlives the user record by up to an hour.
-  try { await admin.auth().revokeRefreshTokens(uid); }
+  try { await getAuth().revokeRefreshTokens(uid); }
   catch (err) { logger.warn("revokeRefreshTokens failed", { uid, err: err?.message }); }
-  await admin.auth().deleteUser(uid);
+  await getAuth().deleteUser(uid);
 
   logger.info("deleteAccount", { uid, ...summary });
   return summary;
