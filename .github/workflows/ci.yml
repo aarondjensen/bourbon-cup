@@ -27,6 +27,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - run: npm --prefix functions ci --no-audit --no-fund
+      - run: node --test functions/index.load.test.cjs
       - run: npm run lint
       - run: npx vitest run
       - run: npm run build

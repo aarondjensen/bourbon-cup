@@ -124,9 +124,11 @@ if (flag("help") || (!args.list && !args.player)) {
 }
 
 // ── Admin SDK ───────────────────────────────────────────────────────
-let admin;
+let initializeApp, applicationDefault, getFirestore, getMessaging;
 try {
-  admin = require("firebase-admin");
+  ({ initializeApp, applicationDefault } = require("firebase-admin/app"));
+  ({ getFirestore } = require("firebase-admin/firestore"));
+  ({ getMessaging } = require("firebase-admin/messaging"));
 } catch {
   console.error("firebase-admin is not installed. Run: npm i --no-save firebase-admin");
   process.exit(1);
@@ -137,9 +139,9 @@ if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
   process.exit(1);
 }
 
-admin.initializeApp({ credential: admin.credential.applicationDefault() });
-const db = admin.firestore();
-const messaging = admin.messaging();
+initializeApp({ credential: applicationDefault() });
+const db = getFirestore();
+const messaging = getMessaging();
 
 // ── --list ──────────────────────────────────────────────────────────
 const listDevices = async () => {
