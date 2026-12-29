@@ -1,10 +1,9 @@
 // A newer build is live. Never reloads on its own — a reload mid-hole would
-// throw away a score that has not been sent — so it says so and waits to be
-// tapped. See lib/updateCheck for how "newer" is decided. Web only: a store
+// throw away a score that has not been sent — so it says so and waits for
+// Reload to be tapped. See lib/updateCheck for how "newer" is decided. Web only: a store
 // build's code is inside the binary.
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { BC, FONT, FS } from "../theme";
 import { checkForUpdate } from "../lib/updateCheck";
 import { isNative } from "../lib/platform";
 
@@ -25,15 +24,17 @@ export function UpdateBanner() {
 
   if (!stale) return null;
   return createPortal(
-    <button
-      onClick={() => window.location.reload()}
-      style={{
-        position: "fixed", left: "50%", top: "calc(8px + env(safe-area-inset-top, 0px))",
-        transform: "translateX(-50%)", zIndex: 950, minHeight: 44,
-        background: BC.card, color: BC.t1, border: `1px solid ${BC.amber}`, borderLeft: `4px solid ${BC.amber}`,
-        borderRadius: 10, padding: "8px 14px", fontFamily: FONT, fontSize: FS.small, fontWeight: 700, cursor: "pointer",
-      }}
-    >New version ready — tap to refresh</button>,
+    <div role="status" style={{
+      position: 'fixed', left: 12, right: 12, bottom: 'calc(env(safe-area-inset-bottom, 0px) + 5rem)', zIndex: 950, maxWidth: 384, margin: '0 auto',
+      display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', borderRadius: 16,
+      background: '#111827', color: '#fff', fontSize: '14px', textAlign: 'left', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.25)',
+    }}>
+      <span style={{ flex: 1 }}>A new version is available.</span>
+      <button type="button" onClick={() => window.location.reload()} style={{
+        border: 0, borderRadius: 999, height: 36, padding: '0 16px', background: '#fff', color: '#111827',
+        font: 'inherit', fontWeight: 700, cursor: 'pointer',
+      }}>Reload</button>
+    </div>,
     document.body,
   );
 }
