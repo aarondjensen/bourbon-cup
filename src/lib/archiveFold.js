@@ -1001,7 +1001,10 @@ export const foldArchive = ({ players = [], editions = [], rounds = [], matches 
   // rule the low rounds, the best round and strokes gained already use
   // (formatOwnBall) — a day is compared with the days somebody played the
   // same way.
-  const rankDays = (rows) => {
+  const rankDays = (all) => {
+    // A round still on the course is not a day record — four cards in of
+    // sixteen is how "easiest day" became whichever group finished first.
+    const rows = all.filter((c) => !c.unfinished);
     const rated = rows.filter((c) => c.cards && c.avgDiff != null);
     return (rated.length ? rated : rows.filter((c) => c.cards))
       .map((c) => ({ ...c, difficulty: c.avgDiff ?? c.avgToPar, rated: c.avgDiff != null }));

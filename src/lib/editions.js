@@ -279,7 +279,8 @@ export const cloneEdition = async (sourceId, { year, name, label, id }, options 
   if (options.rounds) {
     const rounds = await db.get("bc_rounds", f(sourceId));
     for (const r of rounds) {
-      const { id: _old, ...rest } = r;
+      // Not the date, for the same reason as the trip's start and end above.
+      const { id: _old, date: _date, ...rest } = r;
       await db.upsert("bc_rounds", {
         ...rest,
         id: editionDocId(`bc_round_${r.round_number}`, newTid, true),

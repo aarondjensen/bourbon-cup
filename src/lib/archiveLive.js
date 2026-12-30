@@ -99,6 +99,8 @@ export const liveFacts = ({
       par: (c.holePars || []).reduce((a, b) => a + b, 0) || null,
       rating: course?.rating ?? null,
       slope: course?.slope ?? null,
+      // Still being played: its field average is whoever has finished so far.
+      ...(isRoundFinal(roundLocks, round) ? null : { unfinished: true }),
     };
   });
 
