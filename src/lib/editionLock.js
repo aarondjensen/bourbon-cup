@@ -202,10 +202,12 @@ export const bulkLockVerdict = (editions = [], activeId = null) => {
   // 2026" wants the finished cups frozen; sweeping the demo in with them
   // stops the closed test dead, and stops it invisibly, because the person
   // who set the lock is exempt from it.
-  const others = (editions || []).filter((e) => e?.id && e.id !== activeId && !isDemoEdition(e));
-  if (!others.length) return null;
-
   const activeYear = (editions || []).find((e) => e?.id === activeId)?.year ?? null;
+  // Nor is a LATER year: that is next year's cup being built, and "Lock all
+  // but 2026" tapped from here would freeze its players out of it.
+  const others = (editions || []).filter((e) => e?.id && e.id !== activeId && !isDemoEdition(e)
+    && !(activeYear && Number(e.year) > Number(activeYear)));
+  if (!others.length) return null;
   const open = others.filter((e) => !isEditionLocked(e));
   const n = (c) => `${c} ${c === 1 ? "year" : "years"}`;
 

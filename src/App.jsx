@@ -81,7 +81,7 @@ import { BUDGET_COL, budgetLineId, buildBudgetLine, budgetLineError } from "./li
 import { EDITIONS_COL, isDemoEdition, findDemoEdition, switchEdition } from "./lib/editions";
 import { findEditionDoc } from "./lib/editionDocs";
 import { lockNotice, isEditionLocked, demoOnlyAdmin } from "./lib/editionLock";
-import { liveEdition } from "./lib/defaultEdition";
+import { liveEdition, noteLiveEdition } from "./lib/defaultEdition";
 import { prefetchArchive } from "./lib/useArchive";
 import { TRIP_SETTINGS_ID, houseFrom, tripSchedule, tripDates } from "./lib/tripInfo";
 import { cardSigBareId, sigForCard, nonSignerPids, isFullyAttested, roundCardProgress, pendingAttestations, attestedPids, withdrawnIds, cardsForRound } from "./lib/cardSigs";
@@ -2807,6 +2807,14 @@ export default function App() {
     const id = liveEdition(editionRows, getDefaultEditionId());
     return id && id !== TOURNAMENT_ID ? editionRows.find(r => r.id === id) || null : null;
   }, [editionRows]);
+  // Publishing a new year takes the field to it. No spectator identity: the
+  // clone carried everybody's claim forward, so the roster says who they are.
+  useEffect(() => {
+    const id = liveEdition(editionRows, getDefaultEditionId());
+    if (!noteLiveEdition(id, TOURNAMENT_ID, getDefaultEditionId())) return;
+    const row = editionRows.find(r => r.id === id);
+    switchEdition(id, { namespaced: !!row?.namespaced, spectate: false });
+  }, [editionRows]);
   const [notif, setNotif] = useState(null);
   // ── What the app owes the database ───────────────────────────────────
   // `pending` is writes queued but not yet acknowledged by the server —
@@ -3173,7 +3181,9 @@ export default function App() {
     const unsubs = [];
     const f = [{ field: "tournament_id", op: "==", value: TOURNAMENT_ID }];
     unsubs.push(db.subscribe("bc_players", f, rows => {
-      setTPlayers(rows);
+      // By name, not by document id: a cloned year mints new ids, which left
+      // every roster list and the claim screen in random order.
+      setTPlayers([...rows].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""))));
       withdrawnRef.current = withdrawnIds(rows);   // keep the ref hot for the sign/attest paths
       setPlayersLoaded(true);
     }));

@@ -92,3 +92,33 @@ export const liveEdition = (editions = [], deviceDefault = "") => {
   if (published.length) return published[0].id;
   return home ? home.id : "";
 };
+
+// ── Moving a phone when the cup moves ───────────────────────────────
+// `liveEdition` says which year IS the cup. Without this, publishing next
+// year moved nobody: a fresh install opened on the build's hard-coded year
+// and every other phone stayed where it was behind a one-line "Back to" row.
+//
+// A phone moves ONCE, when the published year changes from the one it last
+// saw, and is then left wherever its owner puts it — so opening 2019 from the
+// picker is not undone by the next snapshot. A phone that has never recorded
+// one moves only if it is still on the year the build ships with. Having a
+// stored pointer says nothing: startup writes one on every phone.
+export const SEEN_LIVE_KEY = "bc_seen_live_edition";
+
+export const shouldFollowLive = ({ liveId, currentId, seenId, defaultId }) => {
+  if (!liveId || liveId === currentId || liveId === seenId) return false;
+  return !!seenId || currentId === defaultId;
+};
+
+// Records what was seen and answers whether to move. Answers false when the
+// record can't be written, because the caller reloads — and a phone that
+// cannot remember it moved would reload forever.
+export const noteLiveEdition = (liveId, currentId, defaultId, storage = globalThis.localStorage) => {
+  if (!liveId) return false;
+  try {
+    const seenId = storage.getItem(SEEN_LIVE_KEY);
+    storage.setItem(SEEN_LIVE_KEY, liveId);
+    if (storage.getItem(SEEN_LIVE_KEY) !== liveId) return false;
+    return shouldFollowLive({ liveId, currentId, seenId, defaultId });
+  } catch { return false; }
+};
