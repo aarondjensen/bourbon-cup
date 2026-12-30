@@ -433,7 +433,8 @@ export function LedgerAdmin({
       <div style={{ fontSize: FS.label, fontWeight: 800, letterSpacing: 1.2, color: BC.t3, marginBottom: 6 }}>
         {totals.owing > 0
           ? `${totals.owing} OF ${totals.total} STILL OWING`
-          : totals.total > 0 ? "EVERYBODY IS SQUARE" : "NO PLAYERS ON THE ROSTER"}
+          : totals.total === 0 ? "NO PLAYERS ON THE ROSTER"
+          : totals.billed > 0 || totals.collected > 0 ? "EVERYBODY IS SQUARE" : "NOTHING CHARGED YET"}
       </div>
       <div style={{ background: BC.card, border: `1px solid ${BC.bdr}`, borderRadius: 12, overflow: "hidden" }}>
         {rows.map((r, i) => {
@@ -460,14 +461,17 @@ export function LedgerAdmin({
                   {r.count > 0 && ` · ${r.count} payment${r.count === 1 ? "" : "s"}`}
                 </span>
               </span>
-              <span style={{
-                flexShrink: 0, fontSize: FS.small, fontWeight: 800,
-                padding: "3px 9px", borderRadius: 999,
-                background: owes ? `${BC.danger}${ALPHA.wash}` : `${BC.green}${ALPHA.wash}`,
-                color: owes ? BC.danger : BC.green,
-              }}>
-                {owes ? money(r.balance) : r.balance < 0 ? `+${money(-r.balance)}` : "Paid"}
-              </span>
+              {/* Nothing billed and nothing sent is not "Paid". */}
+              {(r.due > 0 || r.paid > 0) && (
+                <span style={{
+                  flexShrink: 0, fontSize: FS.small, fontWeight: 800,
+                  padding: "3px 9px", borderRadius: 999,
+                  background: owes ? `${BC.danger}${ALPHA.wash}` : `${BC.green}${ALPHA.wash}`,
+                  color: owes ? BC.danger : BC.green,
+                }}>
+                  {owes ? money(r.balance) : r.balance < 0 ? `+${money(-r.balance)}` : "Paid"}
+                </span>
+              )}
             </button>
           );
         })}

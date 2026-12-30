@@ -2755,9 +2755,16 @@ export function AdminView({ user, tPlayers, memberships, onSetDirector, onSetCap
                 question he had already answered by picking the format. Same
                 class of bug as offering it on a format that already sums the
                 best N (which discarded the counts). */}
-            <RoundSectionHeading>
-              HOLE SCORING
-            </RoundSectionHeading>
+            {/* Only when something sits under it — a format that fixes its own
+                hole rule (Best Ball, Singles) otherwise left a bare heading. */}
+            {(holeRuleFor(formRound.format) !== HOLE_RULE_FIXED
+              || holeScoring === HOLE_SCORING_BEST_BALL
+              || formatCountsScores(formRound.format)
+              || formatUsesParPoints(formRound.format)) && (
+              <RoundSectionHeading>
+                HOLE SCORING
+              </RoundSectionHeading>
+            )}
             {(() => {
               const fmtId = formRound.format;
               // Team Best Ball answers this section with its counting grid
