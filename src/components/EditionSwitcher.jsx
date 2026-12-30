@@ -210,7 +210,13 @@ export function EditionSwitcher({ open, onClose, canManage = false, spectate = t
             {mode === "new" ? "New tournament" : mode === "edit" ? "Edit tournament" : "Tournaments"}
           </div>
           {mode === "list" && canManage && !loading && (
-            <button onClick={() => { resetForm(); setMode("new"); }} style={{
+            <button onClick={() => {
+              resetForm();
+              // The year after the latest real cup, which is what a new one is.
+              const last = Math.max(0, ...editions.filter((e) => !isDemoEdition(e)).map((e) => Number(e.year) || 0));
+              if (last) setYear(String(last + 1));
+              setMode("new");
+            }} style={{
               flexShrink: 0, padding: "7px 12px", borderRadius: 9, fontFamily: FONT,
               border: `1px solid ${BC.amber}`, background: "transparent", color: BC.amberInk,
               fontSize: FS.small, fontWeight: 800, letterSpacing: 0.5, cursor: "pointer",
@@ -354,7 +360,7 @@ export function EditionSwitcher({ open, onClose, canManage = false, spectate = t
           <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
             <div style={{ flex: "none", width: 92 }}>
               <span style={lbl}>Year *</span>
-              <input value={year} autoFocus inputMode="numeric" placeholder="2026"
+              <input value={year} autoFocus inputMode="numeric" placeholder="Year"
                 onChange={(e) => { setErr(null); setYear(e.target.value.replace(/\D/g, "").slice(0, 4)); }}
                 style={fieldStyle()} />
             </div>
@@ -370,7 +376,7 @@ export function EditionSwitcher({ open, onClose, canManage = false, spectate = t
               is not a second tournament — it is the first one, written into. */}
           <div style={{ marginBottom: 8 }}>
             <span style={lbl}>Label — for a demo or test copy</span>
-            <input value={label} placeholder="demo, test — leave blank for the real one"
+            <input value={label} placeholder="demo, test"
               onChange={(e) => { setErr(null); setLabel(e.target.value); }} style={fieldStyle()} />
           </div>
 

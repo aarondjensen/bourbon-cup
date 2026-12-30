@@ -865,6 +865,10 @@ export const bcGlobalCSS = (bg, card) => `
   body, body input, body textarea, body select, body button {
     text-transform: uppercase;
   }
+  /* Form controls take a UA font unless told to inherit, so every button that
+     didn't name FONT itself (the bottom nav, the More menu) drew in Arial. */
+  body { font-family: ${FONT}; }
+  button, input, select, textarea { font-family: inherit; }
 `;
 
 // ── Inject global styles ──

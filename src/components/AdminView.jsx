@@ -4757,7 +4757,7 @@ export function AdminView({ user, tPlayers, memberships, onSetDirector, onSetCap
                     value={brandEdit[team.id]}
                     onChange={e => setBrandEdit(b => ({ ...b, [team.id]: e.target.value }))}
                     placeholder="#rrggbb"
-                    style={{ ...TournFieldStyle, flex: "0 0 96px", width: 96, fontSize: FS.lead, padding: "5px 8px" }}
+                    style={{ ...TournFieldStyle, flex: "0 0 118px", width: 118, fontSize: FS.lead, padding: "5px 8px" }}
                   />
                   <label style={{ marginLeft: "auto", fontSize: FS.label, fontWeight: 700, color: BC.t2, background: BC.inp, border: `1px solid ${BC.bdr}`, borderRadius: 6, padding: "6px 10px", cursor: "pointer", whiteSpace: "nowrap", fontFamily: FONT }}>
                     {brandBusy === team.id ? "Reading…" : "Import logo"}
