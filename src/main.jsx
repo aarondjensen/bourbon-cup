@@ -41,4 +41,4 @@ createRoot(document.getElementById('root')).render(
 registerAppServiceWorker({ isProd: import.meta.env.PROD, isNative: isNative() })
 
 // Crash reporting — inert unless VITE_SENTRY_DSN is set; see lib/errorReport.
-initErrorReporting({ release: runningEntry() || undefined, platform: platformName() })
+initErrorReporting({ release: import.meta.env.VITE_BC_RELEASE || runningEntry() || undefined, platform: platformName() })
