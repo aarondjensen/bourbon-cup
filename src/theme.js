@@ -465,7 +465,7 @@ export const HOLE_BANNER = { fill: BROWN, ink: ON_ACCENT };
 // 2px difference stops registering at all.
 export const FS = {
   micro:    8, // dense grid cells, scorecard column heads, stroke dots, tiny badges
-  label:   10, // all-caps eyebrows/section labels, hint + helper prose, meta lines
+  label:   11, // all-caps eyebrows/section labels, hint + helper prose, meta lines
   small:   12, // list rows, secondary body copy, pill and segmented buttons
   body:    14, // form inputs, standard buttons, player names, card/dialog titles
   lead:    16, // key values, primary CTAs, panel and screen titles, icon buttons
