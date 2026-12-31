@@ -4,6 +4,9 @@ import App from './App.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { registerAppServiceWorker } from './lib/swRegister.js'
 import { isNative } from './lib/platform.js'
+import { initErrorReporting } from './lib/errorReport.js'
+import { platformName } from './lib/platform.js'
+import { runningEntry } from './lib/updateCheck.js'
 
 // The outermost boundary, and the only one that can catch App itself.
 //
@@ -36,3 +39,6 @@ createRoot(document.getElementById('root')).render(
 // bundle it exists to cache. Fire and forget — lib/swRegister decides whether
 // this device should have one at all, and says nothing when it should not.
 registerAppServiceWorker({ isProd: import.meta.env.PROD, isNative: isNative() })
+
+// Crash reporting — inert unless VITE_SENTRY_DSN is set; see lib/errorReport.
+initErrorReporting({ release: runningEntry() || undefined, platform: platformName() })

@@ -52,6 +52,7 @@ import { REPORTS_COL, buildReport, reportsByMedia } from "./lib/mediaReports";
 import { initForegroundNotifications, initNotificationTaps, syncAppBadge } from "./lib/notifications";
 import { commitFeedback, applyNativeChrome, isNative } from "./lib/platform";
 import { backAction, closeTopPopup } from "./lib/backNav";
+import { reportError } from "./lib/errorReport";
 import { SegmentedToggle, StickyTop, Banner, Toast } from "./components/ui";
 import { useStableCallback } from "./lib/useStableCallback";
 import { EditionSwitcher } from "./components/EditionSwitcher";
@@ -3053,6 +3054,10 @@ export default function App() {
       },
       (e) => {
         console.error("[write refused]", failMessage, e);
+        // A refused write is the rules or a membership being wrong, which is
+        // exactly what nobody sees from their own phone. Tagged by code only —
+        // the message can carry a document id.
+        reportError(e, { tags: { source: "write-refused", code: e?.code || "unknown" } });
         failedWritesRef.current.add(key);
         setWriteState(s => ({ pending: Math.max(0, s.pending - 1), failed: failedWritesRef.current.size }));
         notify(`${failMessage} — tap it again.`, "error");
