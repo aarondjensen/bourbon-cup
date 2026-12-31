@@ -1,14 +1,40 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import { sentryVitePlugin } from '@sentry/vite-plugin'
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
 
+  // ── Readable crash reports ──
+  // Production is minified, so a stack from Sentry is `a.b is not a function`
+  // at index-5--rGrud.js:1:48210 and nothing else. With all three of these set
+  // in the Vercel project, the build uploads its source maps to Sentry and then
+  // DELETES them from dist, so they are never served to the public. Unset, none
+  // of this runs and the build is byte-for-byte what it was.
+  //   SENTRY_AUTH_TOKEN (secret; org token with project:releases + org:read),
+  //   SENTRY_ORG, SENTRY_PROJECT
+  const uploadMaps = !!(process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT)
+  const release = process.env.VERCEL_GIT_COMMIT_SHA || ''
+
   return {
-    plugins: [react()],
+    plugins: [
+      react(),
+      ...(uploadMaps ? [sentryVitePlugin({
+        org: process.env.SENTRY_ORG,
+        project: process.env.SENTRY_PROJECT,
+        authToken: process.env.SENTRY_AUTH_TOKEN,
+        release: release ? { name: release } : undefined,
+        sourcemaps: { filesToDeleteAfterUpload: ['dist/**/*.map'] },
+        telemetry: false,
+      })] : []),
+    ],
+
+    // The build's commit, so a report says which deploy it came from.
+    define: { 'import.meta.env.VITE_BC_RELEASE': JSON.stringify(release) },
 
     build: {
+      sourcemap: uploadMaps ? 'hidden' : false,
       rollupOptions: {
         output: {
           // ── Splitting the vendor code out of the app's ──

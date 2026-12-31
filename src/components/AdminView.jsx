@@ -28,6 +28,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { PlayerActivityPanel } from "./PlayerActivityPanel";
+import { reportError, reportingEnabled } from "../lib/errorReport";
 import {
   DEFAULT_FORMAT,
   FORMATS,
@@ -4833,6 +4834,23 @@ export function AdminView({ user, tPlayers, memberships, onSetDirector, onSetCap
               >{exporting === EXPORT_ALL ? "\u2026" : "All scores"}</button>
             </div>
           </div>
+          {/* Only drawn when crash reporting is switched on at all, so a build
+              without a DSN has nothing here. It is how a director confirms the
+              wiring from a phone: tap, then look for it in Sentry. */}
+          {reportingEnabled() && (
+            <>
+              <div style={{ ...TournHeadStyle, margin: "14px 0 6px" }}>Crash reporting</div>
+              <div style={TournCardStyle}>
+                <button
+                  onClick={() => {
+                    reportError(new Error("Test error sent from Admin"), { tags: { source: "admin-test" } });
+                    notify("Test error sent", "success");
+                  }}
+                  style={{ minHeight: 44, padding: "9px 14px", borderRadius: 8, background: BC.inp, border: `1px solid ${BC.bdr}`, color: BC.t1, fontSize: FS.small, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}
+                >Send test error</button>
+              </div>
+            </>
+          )}
         </div>
       )}
       <ConfirmModal modal={confirmModal} />
