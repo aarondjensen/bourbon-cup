@@ -99,7 +99,7 @@ export const platformLabel = (p) => PLATFORM_LABEL[p] || "Web";
 // `signedIn` is the roster row's own auth link, which is what claiming a name
 // writes (lib/accounts). It is the honest answer to "has he been through the
 // door", and unlike a login stamp it costs nothing and needs no new rule.
-export const buildActivity = ({ players = [], tokens = [], now = Date.now() } = {}) => {
+export const buildActivity = ({ players = [], tokens = [], memberships = [], now = Date.now() } = {}) => {
   const devices = devicesByPlayer(tokens);
   return (players || []).map(p => {
     const ds = devices[p.player_id] || [];
@@ -110,7 +110,7 @@ export const buildActivity = ({ players = [], tokens = [], now = Date.now() } = 
       team: p.team ?? null,
       signedIn: !!p.auth_uid,
       provider: p.auth_provider || null,
-      email: p.auth_email || null,
+      email: (p.auth_uid && (memberships || []).find(m => m.id === p.auth_uid || m.uid === p.auth_uid)?.email) || p.auth_email || null,
       linkedAt: toMillis(p.auth_linked_at),
       // Push is on when a token exists. Nothing else can be trusted: a
       // permission is granted once and never revoked back to the page.

@@ -76,6 +76,7 @@ import {
 } from "../firebase";
 import {
   accountLabel,
+  scrubRosterEmails,
   accountsUnreadable,
   isClaimed,
   linkPatch,
@@ -1748,7 +1749,17 @@ export function AdminView({ user, tPlayers, memberships, onSetDirector, onSetCap
               Collapsed by default — it is a pre-tournament check, not
               something to read while running a round. See lib/playerActivity
               for why push is read off a token and never off a permission. */}
-          <PlayerActivityPanel tPlayers={tPlayers} />
+          <PlayerActivityPanel tPlayers={tPlayers} memberships={memberships} />
+          {(tPlayers || []).some(p => p.auth_email) && (
+            <button
+              onClick={async () => {
+                if (!(await confirm("Remove every signed-in email from the roster, in all editions? Names stay linked and Admin still shows who is who from their accounts."))) return;
+                const res = await scrubRosterEmails();
+                notify(res.ok ? `Cleared ${res.count} email${res.count === 1 ? "" : "s"} from the roster` : res.error, res.ok ? "success" : "error");
+              }}
+              style={{ margin: "0 0 10px", minHeight: 44, padding: "8px 14px", borderRadius: 8, background: "transparent", border: `1px solid ${BC.danger}`, color: BC.danger, fontSize: FS.small, fontWeight: 700, cursor: "pointer" }}
+            >Remove emails from roster</button>
+          )}
           {[teams.A, teams.B].map(team => (
             <div key={team.id} style={{ marginBottom: 10 }}>
               {/* Team header, laid out on the PLAYER ROW's columns rather than
@@ -1835,7 +1846,7 @@ export function AdminView({ user, tPlayers, memberships, onSetDirector, onSetCap
                           "why can't I pick my own name" (somebody else
                           claimed it, or they claimed it on a different
                           account), so the answer lives where they are. */}
-                      {isClaimed(p) && <span title={`Signed in as ${accountLabel(p)}`} style={{ fontSize: FS.label, flexShrink: 0, lineHeight: 1, opacity: 0.75 }}>🔗</span>}
+                      {isClaimed(p) && <span title={`Signed in as ${accountLabel(p, membershipFor(memberships, p))}`} style={{ fontSize: FS.label, flexShrink: 0, lineHeight: 1, opacity: 0.75 }}>🔗</span>}
                     </div>
                     {/* Index column doubles as the sync-status glyph: amber * =
                         override, blue G = synced from GHIN, plain = manual. */}
@@ -2094,7 +2105,7 @@ export function AdminView({ user, tPlayers, memberships, onSetDirector, onSetCap
               if ((editingPlayer.ghin_number || null) !== (p.ghin_number || null))
                 changes.push(editingPlayer.ghin_number ? `GHIN: linked #${editingPlayer.ghin_number}` : "GHIN: unlinked");
               const cutSignIn = !!editingPlayer.unlink && isClaimed(p);
-              if (cutSignIn) changes.push(`Sign-in: unlink ${accountLabel(p)} — they'll pick their name again next time they open the app`);
+              if (cutSignIn) changes.push(`Sign-in: unlink ${accountLabel(p, membershipFor(memberships, p))} — they'll pick their name again next time they open the app`);
               // The other direction. `pendingLink` is already only ever a row
               // nobody holds — the picker is not drawn on a claimed one, and
               // that re-check is what keeps a stale form from writing over a
@@ -2310,7 +2321,7 @@ export function AdminView({ user, tPlayers, memberships, onSetDirector, onSetCap
                       <span style={lbl}>Signed in as</span>
                       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "7px 10px", borderRadius: 8, background: BC.inp, border: `1px solid ${editingPlayer.unlink ? BC.danger : BC.bdr}${ALPHA.line}` }}>
                         <span style={{ flex: 1, minWidth: 0, fontSize: FS.small, fontWeight: 600, color: editingPlayer.unlink ? BC.t3 : BC.t2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", textDecoration: editingPlayer.unlink ? "line-through" : "none" }}>
-                          {accountLabel(p)}
+                          {accountLabel(p, membershipFor(memberships, p))}
                         </span>
                         <button type="button" onClick={() => set({ unlink: !editingPlayer.unlink })}
                           style={{ flexShrink: 0, fontSize: FS.label, fontWeight: 700, padding: "4px 9px", borderRadius: 6, cursor: "pointer",

@@ -135,7 +135,7 @@ describe("linking a sign-in to an unclaimed name", () => {
     await act(async () => { fireEvent.click(yes); });
     expect(saved.length).toBe(1);
     expect(saved[0].auth_uid).toBe("u_tj");
-    expect(saved[0].auth_email).toBe("tj@example.com");
+    expect(saved[0]).not.toHaveProperty("auth_email");
     expect(saved[0].player_id).toBe("p2");
   });
 

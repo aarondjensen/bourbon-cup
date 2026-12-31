@@ -291,8 +291,31 @@ export const linkedPlayer = (players, uid) =>
   (uid && (players || []).find((p) => p.auth_uid === uid)) || null;
 
 // What to show the director next to a name in Admin.
-export const accountLabel = (p) =>
-  !isClaimed(p) ? null : (p.auth_email || `${p.auth_provider || "account"} sign-in`);
+//
+// The email comes from the MEMBERSHIP (bc_accounts), which only a director or
+// the account's own holder can read. It used to be copied onto the roster row
+// as well, and the roster is readable by anybody holding the app's public
+// config — so every member's email was one query away from a stranger. Nothing
+// writes it there any more; `p.auth_email` is read only as a fallback for rows
+// not yet scrubbed (scripts/scrub-roster-emails.mjs).
+export const accountLabel = (p, membership = null) =>
+  !isClaimed(p) ? null : (membership?.email || p.auth_email || `${p.auth_provider || "account"} sign-in`);
+
+// Blanks `auth_email` on every roster row in EVERY edition, for the rows that
+// were written before nothing copied it there. A director's write (bc_players
+// is canAdminEdition) and it needs no rules change. Nulled rather than
+// deleted: `db.upsertStrict` merges, and a null is just as unreadable. Safe to
+// re-run — the query only matches rows that still hold one — and it loses
+// nothing: the email lives on the membership, which is what Admin reads now.
+export async function scrubRosterEmails() {
+  try {
+    const rows = await db.getStrict("bc_players", [{ field: "auth_email", op: "!=", value: null }]);
+    for (const r of rows) await db.upsertStrict("bc_players", r.id, { auth_email: null });
+    return { ok: true, count: rows.length };
+  } catch (e) {
+    return { ok: false, error: writeFailure(e, "Couldn't clear the roster emails.") };
+  }
+}
 
 // The patch that severs the link, for the director's unlink button. Nulls
 // rather than deleted keys: `db.upsert` merges, so a missing key would
@@ -331,7 +354,6 @@ export const linkPatch = (membership) => {
   if (!uid) return null;
   return {
     auth_uid: uid,
-    auth_email: membership.email || null,
     auth_provider: membership.provider || null,
     auth_linked_at: new Date().toISOString(),
   };
@@ -550,7 +572,6 @@ export async function claimPlayer(player, authUser) {
     const saved = await db.upsert("bc_players", {
       id: player.player_id,
       auth_uid: authUser.uid,
-      auth_email: authUser.email || null,
       auth_provider: authUser.provider || null,
       auth_linked_at: new Date().toISOString(),
     }, { loud: true });
