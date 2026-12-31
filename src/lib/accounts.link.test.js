@@ -48,12 +48,12 @@ describe("linkPatch", () => {
   it("writes the same four fields a claim does", () => {
     const patch = linkPatch(acct("u_tj", { provider: "google" }));
     expect(patch.auth_uid).toBe("u_tj");
-    expect(patch.auth_email).toBe("u_tj@example.com");
+    expect(patch).not.toHaveProperty("auth_email");
     expect(patch.auth_provider).toBe("google");
     expect(typeof patch.auth_linked_at).toBe("string");
-    // Exactly the keys unlink puts back to null, so the two are each other's
-    // inverse and neither can leave a field the other cannot reach.
-    expect(Object.keys(patch).sort()).toEqual(Object.keys(unlinkPatch()).sort());
+    // Unlink still nulls auth_email (it clears rows written before the email
+    // stopped being copied), so it reaches everything a link can write.
+    expect(Object.keys(unlinkPatch())).toEqual(expect.arrayContaining(Object.keys(patch)));
   });
 
   it("does not invent a provider it was not told", () => {
@@ -178,5 +178,20 @@ describe("loadAccountNames", () => {
   it("drops the duplicates rather than paying for them twice", async () => {
     await loadAccountNames(["u1", "u1", "u2"]);
     expect(asked[0][0].value).toEqual(["u1", "u2"]);
+  });
+});
+
+describe("the roster no longer carries emails", () => {
+  const p = { auth_uid: "u1", auth_provider: "google" };
+  it("labels a claimed row from its membership, falling back to the provider", async () => {
+    const { accountLabel } = await import("./accounts");
+    expect(accountLabel(p, { email: "a@b.c" })).toBe("a@b.c");
+    expect(accountLabel(p, null)).toBe("google sign-in");
+    expect(accountLabel({ auth_uid: null })).toBeNull();
+  });
+  it("shows the activity email from the membership", async () => {
+    const { buildActivity } = await import("./playerActivity");
+    const [row] = buildActivity({ players: [{ player_id: "x", auth_uid: "u1" }], memberships: [{ id: "u1", email: "m@x.y" }] });
+    expect(row.email).toBe("m@x.y");
   });
 });

@@ -25,7 +25,7 @@ import { realPlayers } from "../lib/players";
 
 const TOKENS_COL = "bc_notification_tokens";
 
-export function PlayerActivityPanel({ tPlayers }) {
+export function PlayerActivityPanel({ tPlayers, memberships = [] }) {
   const [tokens, setTokens] = useState([]);
   const [open, setOpen] = useState(false);
 
@@ -35,8 +35,8 @@ export function PlayerActivityPanel({ tPlayers }) {
   }, []);
 
   const rows = useMemo(
-    () => buildActivity({ players: realPlayers(tPlayers), tokens }),
-    [tPlayers, tokens]
+    () => buildActivity({ players: realPlayers(tPlayers), tokens, memberships }),
+    [tPlayers, tokens, memberships]
   );
   const sum = useMemo(() => activitySummary(rows), [rows]);
 

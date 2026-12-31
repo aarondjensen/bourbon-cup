@@ -985,7 +985,9 @@ exports.claimAuthPairing = onCall(async (request) => {
   const token = await getAuth().getUser(uid).catch(() => null);
   const patch = {
     auth_uid: uid,
-    auth_email: token?.email || null,
+    // Cleared, never copied: the roster is publicly readable and the email
+    // lives on the membership. See src/lib/accounts accountLabel.
+    auth_email: null,
     auth_provider: token?.providerData?.[0]?.providerId?.replace(".com", "") || null,
     auth_linked_at: new Date().toISOString(),
   };
