@@ -42,6 +42,9 @@ export default defineConfig(({ mode }) => {
             if (/[\\/]node_modules[\\/](@firebase|firebase)[\\/]messaging[\\/]/.test(id)) return "firebase-messaging";
             if (/[\\/]node_modules[\\/](@firebase|firebase)[\\/]functions[\\/]/.test(id)) return "firebase-functions";
             if (/[\\/]node_modules[\\/](@firebase|firebase)[\\/]storage[\\/]/.test(id)) return "firebase-storage";
+            // Crash reporting, fetched only when a DSN is configured — see
+            // lib/errorReport. Folded into `vendor` it would load at startup.
+            if (/[\\/]node_modules[\\/]@sentry(-internal)?[\\/]/.test(id)) return "sentry";
             if (/[\\/]node_modules[\\/](@firebase|firebase|idb)[\\/]/.test(id)) return "firebase";
             if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return "react";
             return "vendor";

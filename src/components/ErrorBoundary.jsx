@@ -1,5 +1,6 @@
 import { Component } from "react";
 import { runningEntry } from "../lib/updateCheck";
+import { reportError } from "../lib/errorReport";
 import { BC, FS, ON_AMBER } from "../theme";
 
 // ══════════════════════════════════════════════════════════════════
@@ -32,6 +33,7 @@ export default class ErrorBoundary extends Component {
     // Surface to devtools / Vercel logs. If external error reporting is
     // ever added (Sentry etc.), it would hook in here.
     console.error("[ErrorBoundary] Caught error in view:", error, errorInfo);
+    reportError(error, { tags: { source: "error-boundary" } });
     // ── An owner that wants to know ──────────────────────────────
     // Optional, and only the Final Countdown uses it. A tab recovers by
     // being navigated away from; the television has nobody to navigate it,
