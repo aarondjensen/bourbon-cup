@@ -795,6 +795,14 @@ export const readVpBand = () => {
 export const bcGlobalCSS = (bg, card) => `
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+  /* ── A visible focus ring, for the keyboard only ──
+     Nothing here drew one, so tabbing through the app (a desktop browser, a
+     Bluetooth keyboard, switch access) moved focus with no sign of where it
+     was. :focus-visible matches keyboard focus and not a tap, so a phone
+     never shows it. */
+  :focus-visible { outline: 2px solid ${BC.amber}; outline-offset: 2px; }
+  input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offset: 0; }
+
   /* ── The score row's window, sliding ──
      The − and + nudges reach PAST the five numbers on screen, so a tap on
      either can move the whole window (components/ui ScoreButtonRow). It used
