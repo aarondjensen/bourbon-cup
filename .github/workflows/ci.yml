@@ -32,6 +32,11 @@ jobs:
       - run: npm run lint
       - run: npx vitest run
       - run: npm run build
+      # Runs the BUILT bundle in headless Chromium with the network blocked:
+      # catches a black screen the jsdom tests cannot. See scripts/smoke.mjs.
+      - run: npm i --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: npm run smoke
 
   rules:
     runs-on: ubuntu-latest
